@@ -1,6 +1,6 @@
 import { access, mkdir, readdir, stat } from "node:fs/promises";
 import { constants } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 
 export const JV_DIR = ".jvcode";
 export const DB_NAME = "events.sqlite";
@@ -19,11 +19,16 @@ export function pidPath(root: string): string {
 }
 
 export function normalizeRelativePath(path: string): string {
-  const normalized = path.split(sep).join("/");
-  if (!normalized || normalized === ".") {
+  const portable = path.replaceAll("\\", "/");
+  const segments = portable.split("/");
+  if (segments.includes("..")) {
+    throw new Error(`tracked path escapes workspace: ${path}`);
+  }
+  const normalized = posix.normalize(portable);
+  if (!portable || normalized === ".") {
     throw new Error("tracked path cannot be empty");
   }
-  if (normalized.startsWith("/") || normalized === ".." || normalized.startsWith("../")) {
+  if (normalized.startsWith("/") || normalized === ".." || normalized.startsWith("../") || /^[A-Za-z]:\//.test(normalized)) {
     throw new Error(`tracked path escapes workspace: ${path}`);
   }
   if (normalized === JV_DIR || normalized.startsWith(`${JV_DIR}/`)) {

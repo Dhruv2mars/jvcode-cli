@@ -4,6 +4,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../src/core/store.js";
+import { CaptureQueue } from "../src/core/watcher.js";
 
 const stores: EventStore[] = [];
 
@@ -70,5 +71,30 @@ describe("EventStore", () => {
     assert.notEqual(first, null);
     assert.equal(second, null);
     assert.equal(store.summary().blobs, 1);
+  });
+});
+
+describe("CaptureQueue", () => {
+  it("runs capture tasks in enqueue order and keeps draining after failure", async () => {
+    const queue = new CaptureQueue();
+    const order: string[] = [];
+
+    const first = queue.enqueue(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      order.push("first");
+    });
+    const failed = queue.enqueue(async () => {
+      order.push("failed");
+      throw new Error("capture failed");
+    });
+    const third = queue.enqueue(() => {
+      order.push("third");
+    });
+
+    await first;
+    await assert.rejects(failed, /capture failed/);
+    await third;
+    await queue.drain();
+    assert.deepEqual(order, ["first", "failed", "third"]);
   });
 });

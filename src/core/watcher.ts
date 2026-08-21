@@ -6,6 +6,20 @@ import chokidar from "chokidar";
 import { EventStore } from "./store.js";
 import { absolutePath, ensureDirectory, isRegularFile, jvcodeDir, listRegularFiles, pidPath, relativePath } from "./paths.js";
 
+export class CaptureQueue {
+  private tail = Promise.resolve();
+
+  enqueue(task: () => Promise<void> | void): Promise<void> {
+    const next = this.tail.then(task, task);
+    this.tail = next.catch(() => undefined);
+    return next;
+  }
+
+  async drain(): Promise<void> {
+    await this.tail;
+  }
+}
+
 function isJvcodePath(root: string, candidate: string): boolean {
   const metadata = jvcodeDir(root);
   return candidate === metadata || candidate.startsWith(`${metadata}${sep}`);
@@ -94,8 +108,7 @@ export async function runWatcher(root: string): Promise<void> {
   }
 
   const store = await EventStore.open(root);
-  await reconcileWorkspace(root, store);
-  await writeWatcherPid(root);
+  const queue = new CaptureQueue();
 
   const watcher = chokidar.watch(root, {
     ignored: (candidate) => isJvcodePath(root, candidate),
@@ -111,40 +124,48 @@ export async function runWatcher(root: string): Promise<void> {
     }
     closed = true;
     await watcher.close();
+    await queue.drain();
     store.close();
     await clearWatcherPid(root);
   };
 
-  watcher.on("add", (candidate) => {
-    void capturePath(root, store, candidate, false).catch((error: unknown) => {
-      process.stderr.write(`jvcode watcher: ${String(error)}\n`);
-    });
-  });
-  watcher.on("change", (candidate) => {
-    void capturePath(root, store, candidate, false).catch((error: unknown) => {
-      process.stderr.write(`jvcode watcher: ${String(error)}\n`);
-    });
-  });
-  watcher.on("unlink", (candidate) => {
-    void capturePath(root, store, candidate, true).catch((error: unknown) => {
-      process.stderr.write(`jvcode watcher: ${String(error)}\n`);
-    });
-  });
-  watcher.on("error", (error) => {
-    process.stderr.write(`jvcode watcher: ${String(error)}\n`);
-  });
+  try {
+    await writeWatcherPid(root);
 
-  await new Promise<void>((resolve, reject) => {
-    watcher.once("ready", resolve);
-    watcher.once("error", reject);
-  });
-  await new Promise<void>((resolve) => {
-    const shutdown = (): void => {
-      void close().finally(resolve);
+    const enqueueCapture = (candidate: string, deleted: boolean): void => {
+      void queue.enqueue(() => capturePath(root, store, candidate, deleted)).catch((error: unknown) => {
+        process.stderr.write(`jvcode watcher: ${String(error)}\n`);
+      });
     };
-    process.once("SIGINT", shutdown);
-    process.once("SIGTERM", shutdown);
-  });
+
+    watcher.on("add", (candidate) => {
+      enqueueCapture(candidate, false);
+    });
+    watcher.on("change", (candidate) => {
+      enqueueCapture(candidate, false);
+    });
+    watcher.on("unlink", (candidate) => {
+      enqueueCapture(candidate, true);
+    });
+    watcher.on("error", (error) => {
+      process.stderr.write(`jvcode watcher: ${String(error)}\n`);
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      watcher.once("ready", resolve);
+      watcher.once("error", reject);
+    });
+    await queue.enqueue(() => reconcileWorkspace(root, store));
+    await new Promise<void>((resolve) => {
+      const shutdown = (): void => {
+        void close().finally(resolve);
+      };
+      process.once("SIGINT", shutdown);
+      process.once("SIGTERM", shutdown);
+    });
+  } finally {
+    await close();
+  }
 }
 
 export async function startDetachedWatcher(root: string): Promise<number> {
@@ -152,8 +173,15 @@ export async function startDetachedWatcher(root: string): Promise<number> {
   if (existingPid !== null && isProcessRunning(existingPid)) {
     return existingPid;
   }
-  const entrypoint = fileURLToPath(new URL("../cli.js", import.meta.url));
-  const child = spawn(process.execPath, [entrypoint, "watch", root], {
+  const builtEntrypoint = fileURLToPath(new URL("../cli.js", import.meta.url));
+  const sourceEntrypoint = fileURLToPath(new URL("../cli.ts", import.meta.url));
+  const tsxEntrypoint = fileURLToPath(new URL("../../node_modules/tsx/dist/cli.mjs", import.meta.url));
+  const args = (await isRegularFile(builtEntrypoint))
+    ? [builtEntrypoint, "watch", root]
+    : (await isRegularFile(tsxEntrypoint))
+      ? [tsxEntrypoint, sourceEntrypoint, "watch", root]
+      : ["--import", "tsx", sourceEntrypoint, "watch", root];
+  const child = spawn(process.execPath, args, {
     cwd: root,
     detached: true,
     stdio: "ignore",
