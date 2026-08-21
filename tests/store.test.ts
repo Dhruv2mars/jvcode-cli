@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EventStore } from "../src/core/store.js";
+import { EventStore, hashEvent } from "../src/core/store.js";
 import { CaptureQueue } from "../src/core/watcher.js";
 
 const stores: EventStore[] = [];
@@ -71,6 +71,38 @@ describe("EventStore", () => {
     assert.notEqual(first, null);
     assert.equal(second, null);
     assert.equal(store.summary().blobs, 1);
+  });
+
+  it("detects current projection drift", async () => {
+    const { store } = await makeStore();
+    store.observe("note.txt", Buffer.from("one"), "2026-01-01T00:00:00.000Z");
+
+    store.database.prepare("UPDATE current_entries SET size = 999 WHERE path = ?").run("note.txt");
+
+    assert.throws(() => store.verify(), /current entry mismatch: note\.txt/);
+  });
+
+  it("detects invalid event transitions even when hash links still match", async () => {
+    const { store } = await makeStore();
+    const created = store.observe("note.txt", Buffer.from("one"), "2026-01-01T00:00:00.000Z");
+    assert.notEqual(created, null);
+
+    const observedAt = "2026-01-01T00:00:01.000Z";
+    const eventHash = hashEvent({
+      prevHash: created?.eventHash ?? null,
+      kind: "modify",
+      path: "note.txt",
+      oldHash: null,
+      newHash: created?.newHash ?? null,
+      size: 3,
+      observedAt
+    });
+    store.database.prepare(
+      "INSERT INTO events (event_hash, prev_hash, kind, path, old_hash, new_hash, size, observed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    ).run(eventHash, created?.eventHash ?? null, "modify", "note.txt", null, created?.newHash ?? null, 3, observedAt);
+    store.database.prepare("UPDATE metadata SET value = ? WHERE key = 'head_hash'").run(eventHash);
+
+    assert.throws(() => store.verify(), /invalid modify transition at sequence 2/);
   });
 });
 

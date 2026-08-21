@@ -89,6 +89,12 @@ interface MetadataRow {
   value: string;
 }
 
+interface BlobRow {
+  hash: string;
+  content: Uint8Array;
+  size: number;
+}
+
 function asBuffer(content: Uint8Array): Buffer {
   return Buffer.isBuffer(content) ? content : Buffer.from(content);
 }
@@ -268,11 +274,29 @@ export class EventStore {
   }
 
   verify(): VerificationReport {
+    const blobRows = this.database.prepare("SELECT hash, content, size FROM blobs ORDER BY hash").all() as unknown as BlobRow[];
+    const blobs = new Map<string, Buffer>();
+    for (const row of blobRows) {
+      const content = asBuffer(row.content);
+      if (row.size !== content.byteLength) {
+        throw new Error(`blob size mismatch: ${row.hash}`);
+      }
+      if (sha256(content) !== row.hash) {
+        throw new Error(`blob hash mismatch: ${row.hash}`);
+      }
+      blobs.set(row.hash, content);
+    }
+
     const rows = this.database.prepare(
       "SELECT seq, event_hash, prev_hash, kind, path, old_hash, new_hash, size, observed_at FROM events ORDER BY seq"
     ).all() as unknown as EventRow[];
     let prevHash: string | null = null;
+    let previousSeq = 0;
+    const expectedCurrent = new Map<string, CurrentEntry>();
     for (const row of rows) {
+      if (row.seq <= previousSeq) {
+        throw new Error(`event sequence order broken at sequence ${row.seq}`);
+      }
       if (row.prev_hash !== prevHash) {
         throw new Error(`event chain broken at sequence ${row.seq}: previous hash mismatch`);
       }
@@ -288,21 +312,56 @@ export class EventStore {
       if (row.event_hash !== expected) {
         throw new Error(`event chain broken at sequence ${row.seq}: event hash mismatch`);
       }
-      for (const hash of [row.old_hash, row.new_hash]) {
-        if (hash === null) {
-          continue;
+
+      const current = expectedCurrent.get(row.path);
+      if (row.kind === "create") {
+        if (current !== undefined || row.old_hash !== null || row.new_hash === null || row.size === null) {
+          throw new Error(`invalid create transition at sequence ${row.seq}`);
         }
-        const content = this.blob(hash);
-        if (sha256(content) !== hash) {
-          throw new Error(`blob hash mismatch: ${hash}`);
+      } else if (row.kind === "modify") {
+        if (current === undefined || row.old_hash !== current.hash || row.new_hash === null || row.size === null || row.new_hash === row.old_hash) {
+          throw new Error(`invalid modify transition at sequence ${row.seq}`);
         }
+      } else if (row.old_hash === null || row.new_hash !== null || row.size !== null || current === undefined || row.old_hash !== current.hash) {
+        throw new Error(`invalid delete transition at sequence ${row.seq}`);
+      }
+
+      if (row.new_hash === null) {
+        expectedCurrent.delete(row.path);
+      } else {
+        const content = blobs.get(row.new_hash);
+        if (content === undefined || row.size !== content.byteLength) {
+          throw new Error(`event blob mismatch at sequence ${row.seq}`);
+        }
+        expectedCurrent.set(row.path, { path: row.path, hash: row.new_hash, size: content.byteLength, updatedSeq: row.seq });
       }
       prevHash = row.event_hash;
+      previousSeq = row.seq;
     }
 
     if (this.metadata("head_hash") !== prevHash) {
       throw new Error("metadata head hash does not match event chain");
     }
-    return { events: rows.length, blobs: this.summary().blobs, headHash: prevHash };
+
+    const currentRows = this.database.prepare("SELECT path, hash, size, updated_seq FROM current_entries ORDER BY path").all() as unknown as CurrentRow[];
+    const actualCurrent = new Map(currentRows.map((row) => [row.path, row]));
+    for (const row of currentRows) {
+      const expectedEntry = expectedCurrent.get(row.path);
+      if (
+        expectedEntry === undefined ||
+        row.hash !== expectedEntry.hash ||
+        row.size !== expectedEntry.size ||
+        row.updated_seq !== expectedEntry.updatedSeq
+      ) {
+        throw new Error(`current entry mismatch: ${row.path}`);
+      }
+    }
+    for (const path of expectedCurrent.keys()) {
+      if (!actualCurrent.has(path)) {
+        throw new Error(`current entry missing: ${path}`);
+      }
+    }
+
+    return { events: rows.length, blobs: blobRows.length, headHash: prevHash };
   }
 }

@@ -40,7 +40,7 @@ History is local. Branches, merges, and remotes are intentionally not part of th
 
 ## Immutability boundary
 
-The CLI only appends events and blobs. SQLite triggers reject normal update/delete attempts, while each event links to the previous event hash. A local owner can still replace the database file with filesystem access. `jvcode verify` makes that kind of tampering detectable; it cannot make a local disk physically immutable.
+The CLI only appends events and blobs. SQLite triggers reject normal update/delete attempts, while each event links to the previous event hash. `jvcode verify` also checks blob bytes, event transitions, and the current-file projection against history. A local owner can still replace the database file with filesystem access. Verification makes that kind of tampering detectable; it cannot make a local disk physically immutable.
 
 ## Development
 
