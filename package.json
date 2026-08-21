@@ -1,0 +1,51 @@
+{
+  "name": "jvcode-cli",
+  "version": "0.0.1",
+  "description": "Automatic immutable local file history backed by SQLite.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "jvcode": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CONTEXT.md",
+    "docs/adr"
+  ],
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node scripts/clean.mjs",
+    "dev": "tsx src/cli.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:watch": "node --import tsx --test --watch tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "pack:check": "npm pack --dry-run",
+    "release:print": "node scripts/release-tag.mjs --print"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "effect": "^3.17.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dhruv2mars/jvcode-cli.git",
+    "directory": "."
+  },
+  "bugs": {
+    "url": "https://github.com/Dhruv2mars/jvcode-cli/issues"
+  },
+  "homepage": "https://github.com/Dhruv2mars/jvcode-cli#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}
