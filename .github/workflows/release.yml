@@ -88,6 +88,8 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - name: Use npm trusted-publishing client
+        run: npm install --global npm@11.17.0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
