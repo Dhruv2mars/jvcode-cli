@@ -1,6 +1,6 @@
 {
   "name": "jvcode-cli",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Automatic immutable local file history backed by SQLite.",
   "license": "MIT",
   "type": "module",
