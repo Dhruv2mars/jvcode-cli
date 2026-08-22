@@ -20,7 +20,7 @@ jvcode history note.txt
 jvcode verify
 ```
 
-`init` starts a detached watcher. The watcher records stable filesystem writes and reconciles changes made while it was offline. Stop it with `jvcode stop` when needed.
+`init` starts a detached watcher and waits until it is ready, so the workspace is safe to edit as soon as the command returns. The watcher records stable filesystem writes and reconciles changes made while it was offline. `stop` waits for the watcher to finish shutting down.
 
 ## Commands
 
