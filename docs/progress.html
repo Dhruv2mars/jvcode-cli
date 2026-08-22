@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jvcode-cli progress</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --panel: #131722;
+      --panel-2: #191e2b;
+      --line: #2a3141;
+      --text: #f2f4f8;
+      --muted: #9aa4b5;
+      --green: #61d095;
+      --amber: #f2bd62;
+      --blue: #76a9ff;
+      --red: #ff8e8e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 15% 0%, #1c263b 0, var(--bg) 38rem);
+      color: var(--text);
+      font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main { width: min(1060px, calc(100% - 32px)); margin: 0 auto; padding: 56px 0 80px; }
+    .eyebrow { color: var(--blue); font: 700 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 10px 0 12px; font-size: clamp(34px, 6vw, 64px); line-height: .98; letter-spacing: -.05em; }
+    h2 { margin: 0 0 18px; font-size: 22px; letter-spacing: -.02em; }
+    h3 { margin: 0 0 7px; font-size: 16px; }
+    p { margin: 0; color: var(--muted); }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .lede { max-width: 680px; font-size: 18px; }
+    .topline { display: flex; flex-wrap: wrap; gap: 10px; margin: 25px 0 38px; }
+    .pill { border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; background: #10141e; color: var(--muted); font-size: 13px; }
+    .pill.live { border-color: #2d704f; color: var(--green); }
+    .pill.warn { border-color: #76592e; color: var(--amber); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--panel) 94%, transparent); padding: 22px; }
+    .panel.wide { grid-column: 1 / -1; }
+    .panel p + p { margin-top: 9px; }
+    .meter { height: 10px; border-radius: 99px; background: #262d3b; overflow: hidden; margin: 15px 0 9px; }
+    .meter span { display: block; width: 68%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue), var(--green)); }
+    .meter-note { display: flex; justify-content: space-between; gap: 14px; color: var(--muted); font-size: 13px; }
+    .items { display: grid; gap: 11px; }
+    .item { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; }
+    .mark { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #1e4e38; color: var(--green); font-weight: 800; }
+    .mark.next { background: #5d4827; color: var(--amber); }
+    .item p { font-size: 14px; }
+    .timeline { display: grid; gap: 0; }
+    .event { display: grid; grid-template-columns: 118px 1fr; gap: 16px; border-top: 1px solid var(--line); padding: 14px 0; }
+    .event:first-child { border-top: 0; padding-top: 0; }
+    .date { color: var(--muted); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    code { border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; background: #0d1119; color: #d8e3ff; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .links { display: flex; flex-wrap: wrap; gap: 9px; }
+    .link { border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; background: var(--panel-2); font-size: 13px; }
+    footer { margin-top: 26px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 720px) {
+      main { padding-top: 34px; }
+      .grid { grid-template-columns: 1fr; }
+      .panel.wide { grid-column: auto; }
+      .event { grid-template-columns: 1fr; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">progress manager · 22 aug 2026</div>
+    <h1>jvcode-cli</h1>
+    <p class="lede">Standalone Git alternative. Local SQLite event history. Files auto-captured after stable writes. Old bytes stay addressable.</p>
+    <div class="topline">
+      <span class="pill live">npm 0.0.5 live</span>
+      <span class="pill live">local checks green</span>
+      <span class="pill warn">main still v0.0.3</span>
+    </div>
+
+    <section class="grid">
+      <article class="panel">
+        <h2>Now</h2>
+        <p>Core local engine works in published package. Draft PRs carry reliability and integrity work. Nothing merged automatically.</p>
+        <div class="meter" aria-label="68 percent of v0 local plan complete"><span></span></div>
+        <div class="meter-note"><span>v0 local foundation</span><span>68%</span></div>
+      </article>
+      <article class="panel">
+        <h2>Done</h2>
+        <div class="items">
+          <div class="item"><span class="mark">✓</span><div><h3>SQLite event log</h3><p>Append-only events, content-addressed blobs, hash chain, immutable event/blob triggers.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Automatic capture</h3><p>Detached chokidar watcher, stable-write capture, startup reconciliation, serialized queue.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Recovery tools</h3><p><code>history</code>, <code>show</code>, <code>restore</code>, <code>verify</code>, <code>doctor</code>.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Integrity checks</h3><p>Blob bytes, event transitions, sequence links, and current-file projection all verified.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Trusted release</h3><p>GitHub OIDC → npm provenance → GitHub tarball/checksum release.</p></div></div>
+        </div>
+      </article>
+
+      <article class="panel wide">
+        <h2>Live proof</h2>
+        <div class="items">
+          <div class="item"><span class="mark">✓</span><div><h3>Published CLI path</h3><p>Clean temp workspace tested with <code>npx --package=jvcode-cli@0.0.5 -- jvcode</code>.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Event lifecycle</h3><p>Create → modify → delete → history/show → restore → verify passed against registry package.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Tamper signal</h3><p>Direct current-entry size tamper made deployed <code>verify</code> fail with <code>current entry mismatch</code>.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Build gate</h3><p>9 tests, TypeScript check, build, package dry-run, workflow validation, trusted publish all pass.</p></div></div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <h2>Next</h2>
+        <div class="items">
+          <div class="item"><span class="mark next">1</span><div><h3>Review and merge order</h3><p>Merge PR #2, then stacked PR #3. Keep main/release truth aligned.</p></div></div>
+          <div class="item"><span class="mark next">2</span><div><h3>Restart boundary</h3><p>Implement opt-in per-user startup for macOS, Linux, and Windows. Add uninstall/health checks.</p></div></div>
+          <div class="item"><span class="mark next">3</span><div><h3>Throughput study</h3><p>Measure stable-write versus fine-grained capture. Add batching only after numbers.</p></div></div>
+          <div class="item"><span class="mark next">4</span><div><h3>Recovery UX</h3><p>Add diff plus explicit undo/redo semantics on top of immutable events.</p></div></div>
+          <div class="item"><span class="mark next">5</span><div><h3>Remote later</h3><p>No remotes, branches, or merge model until local event semantics settle.</p></div></div>
+        </div>
+      </article>
+      <article class="panel">
+        <h2>Truth boundary</h2>
+        <p>npm points to <code>0.0.5</code>. Tags <code>v0.0.4</code> and <code>v0.0.5</code> live on draft feature branches. GitHub <code>main</code> remains <code>v0.0.3</code> until review/merge.</p>
+        <p>Current capture records stable filesystem writes, not every editor keystroke. Reboot persistence still needs platform service work.</p>
+      </article>
+
+      <article class="panel wide">
+        <h2>Timeline</h2>
+        <div class="timeline">
+          <div class="event"><div class="date">v0.0.3</div><div><h3>Release pipeline live</h3><p>Public repo, npm package, OIDC trusted publishing, GitHub release assets.</p></div></div>
+          <div class="event"><div class="date">v0.0.4</div><div><h3>Capture reliability</h3><p>Queue ordering, path traversal rejection, source-mode watcher startup.</p></div></div>
+          <div class="event"><div class="date">v0.0.5</div><div><h3>Deep verification</h3><p>Projection and transition checks. Registry tamper test passed.</p></div></div>
+        </div>
+      </article>
+      <article class="panel wide">
+        <h2>Links</h2>
+        <div class="links">
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli">GitHub repo</a>
+          <a class="link" href="https://www.npmjs.com/package/jvcode-cli">npm package</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/releases/tag/v0.0.5">v0.0.5 release</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/1">PR #1 restart boundary</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/2">PR #2 reliable capture</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/3">PR #3 deep verify</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/actions/runs/32488652940">v0.0.5 release run</a>
+        </div>
+      </article>
+    </section>
+    <footer>Living page. Re-upload same file path after each meaningful change. Status reflects public repo/package state checked 22 Aug 2026.</footer>
+  </main>
+</body>
+</html>
