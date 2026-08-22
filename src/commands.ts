@@ -2,6 +2,7 @@ import { access, mkdir, rm, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { Effect } from "effect";
+import { formatDiff } from "./core/diff.js";
 import { EventStore } from "./core/store.js";
 import { absolutePath, databasePath, ensureWorkspace, findWorkspace, jvcodeDir, pathFromArg } from "./core/paths.js";
 import { isProcessRunning, readWatcherPid, reconcileWorkspace, runWatcher, startDetachedWatcher, stopWatcher } from "./core/watcher.js";
@@ -15,6 +16,7 @@ Usage:
   jvcode status [directory]     Show workspace tracking status
   jvcode history [path]         List events, optionally for one file
   jvcode show <path> <seq>      Print file bytes at an event sequence
+  jvcode diff <path> <from> <to> Show changes between two event sequences
   jvcode restore <path> <seq>   Restore one file version
   jvcode verify [directory]     Verify event hashes and stored blobs
   jvcode doctor [directory]     Check watcher and database health
@@ -109,6 +111,29 @@ async function showCommand(pathArg: string | undefined, seqArg: string | undefin
   process.stdout.write(content);
 }
 
+async function diffCommand(pathArg: string | undefined, fromArg: string | undefined, toArg: string | undefined): Promise<void> {
+  const root = await findWorkspace(pathArg !== undefined && isAbsolute(pathArg) ? dirname(resolve(pathArg)) : process.cwd());
+  const path = pathFromArg(root, pathArg ?? "");
+  const fromSeq = requireSequence(fromArg);
+  const toSeq = requireSequence(toArg);
+  const store = await EventStore.open(root);
+  const fromState = store.stateAt(path, fromSeq);
+  const toState = store.stateAt(path, toSeq);
+  const from = fromState?.hash === null || fromState === null ? null : store.blob(fromState.hash);
+  const to = toState?.hash === null || toState === null ? null : store.blob(toState.hash);
+  const output = formatDiff({
+    path,
+    fromSeq,
+    toSeq,
+    fromHash: fromState?.hash ?? null,
+    toHash: toState?.hash ?? null,
+    from,
+    to
+  });
+  store.close();
+  process.stdout.write(output);
+}
+
 async function restoreCommand(pathArg: string | undefined, seqArg: string | undefined): Promise<void> {
   const root = await findWorkspace(pathArg !== undefined && isAbsolute(pathArg) ? dirname(resolve(pathArg)) : process.cwd());
   const path = pathFromArg(root, pathArg ?? "");
@@ -177,6 +202,9 @@ export async function execute(argv: string[] = process.argv.slice(2)): Promise<v
       return;
     case "show":
       await showCommand(args[0], args[1]);
+      return;
+    case "diff":
+      await diffCommand(args[0], args[1], args[2]);
       return;
     case "restore":
       await restoreCommand(args[0], args[1]);

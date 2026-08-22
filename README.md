@@ -31,6 +31,7 @@ jvcode stop [directory]
 jvcode status [directory]
 jvcode history [path]
 jvcode show <path> <event-seq>
+jvcode diff <path> <from-seq> <to-seq>
 jvcode restore <path> <event-seq>
 jvcode verify [directory]
 jvcode doctor [directory]
