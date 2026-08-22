@@ -72,7 +72,8 @@
     <h1>jvcode-cli</h1>
     <p class="lede">Standalone Git alternative. Local SQLite event history. Files auto-captured after stable writes. Old bytes stay addressable.</p>
     <div class="topline">
-      <span class="pill live">npm 0.0.7 live</span>
+      <span class="pill live">npm 0.0.8 live</span>
+      <span class="pill live">docs shipped</span>
       <span class="pill live">local checks green</span>
       <span class="pill warn">main still v0.0.3</span>
     </div>
@@ -80,7 +81,7 @@
     <section class="grid">
       <article class="panel">
         <h2>Now</h2>
-        <p>Core local engine works in published package. Draft PRs carry reliability, integrity, diff, and watcher lifecycle work. Release audit is green. Nothing merged automatically.</p>
+        <p>Core local engine and the public product guide work in the published package. Draft PRs carry reliability, integrity, diff, watcher lifecycle, and documentation work. Release audit is green. Nothing merged automatically.</p>
         <div class="meter" aria-label="78 percent of v0 local plan complete"><span></span></div>
         <div class="meter-note"><span>v0 local foundation</span><span>78%</span></div>
       </article>
@@ -95,13 +96,14 @@
           <div class="item"><span class="mark">✓</span><div><h3>Event diffs</h3><p><code>diff</code> compares any two immutable entries with text hunks or binary metadata.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Trusted release</h3><p>GitHub OIDC → npm provenance → GitHub tarball/checksum release.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Release audit</h3><p>Registry tarball SHA-256 matches the GitHub asset; checksum and published provenance both validate.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Product documentation</h3><p>README, architecture guide, context, changelog, ADRs, goals, limits, and command semantics are public and shipped in npm.</p></div></div>
         </div>
       </article>
 
       <article class="panel wide">
         <h2>Live proof</h2>
         <div class="items">
-          <div class="item"><span class="mark">✓</span><div><h3>Published CLI path</h3><p>Clean temp workspace tested with <code>npx --package=jvcode-cli@0.0.7 -- jvcode</code>.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Published CLI path</h3><p>Clean temp workspace tested with <code>npx --package=jvcode-cli@0.0.8 -- jvcode</code>.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Event lifecycle</h3><p>Create → modify → delete → history/show → restore → verify passed against registry package.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Tamper signal</h3><p>Direct current-entry size tamper made deployed <code>verify</code> fail with <code>current entry mismatch</code>.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Event diff</h3><p>Published v0.0.6 produced a text hunk and binary change report, then verified 4 events and 4 blobs.</p></div></div>
@@ -113,7 +115,7 @@
       <article class="panel">
         <h2>Next</h2>
         <div class="items">
-          <div class="item"><span class="mark next">1</span><div><h3>Review and merge order</h3><p>Review PR #2 → #3 → #4 → #5; keep main/release truth aligned. PR #1 can land separately.</p></div></div>
+          <div class="item"><span class="mark next">1</span><div><h3>Review and merge order</h3><p>Review PR #2 → #3 → #4 → #5 → #6; keep main/release truth aligned. PR #1 can land separately.</p></div></div>
           <div class="item"><span class="mark next">2</span><div><h3>Restart boundary</h3><p>Implement opt-in per-user startup for macOS, Linux, and Windows. Add uninstall/health checks.</p></div></div>
           <div class="item"><span class="mark next">3</span><div><h3>Throughput study</h3><p>Measure stable-write versus fine-grained capture. Add batching only after numbers.</p></div></div>
           <div class="item"><span class="mark next">4</span><div><h3>Recovery UX</h3><p>Add explicit undo/redo semantics on top of immutable events.</p></div></div>
@@ -122,7 +124,7 @@
       </article>
       <article class="panel">
         <h2>Truth boundary</h2>
-        <p>npm points to <code>0.0.7</code>. Tags <code>v0.0.4</code> through <code>v0.0.7</code> live on draft feature branches. GitHub <code>main</code> remains <code>v0.0.3</code> until review/merge.</p>
+        <p>npm points to <code>0.0.8</code>. Tags <code>v0.0.4</code> through <code>v0.0.8</code> live on draft feature branches. GitHub <code>main</code> remains <code>v0.0.3</code> until review/merge.</p>
         <p>Current capture records stable filesystem writes, not every editor keystroke. Reboot persistence still needs platform service work.</p>
       </article>
 
@@ -134,6 +136,7 @@
           <div class="event"><div class="date">v0.0.5</div><div><h3>Deep verification</h3><p>Projection and transition checks. Registry tamper test passed.</p></div></div>
           <div class="event"><div class="date">v0.0.6</div><div><h3>Event diffs + release audit</h3><p>Text hunks and binary metadata between immutable entries. Registry lifecycle and release parity checks passed.</p></div></div>
           <div class="event"><div class="date">v0.0.7</div><div><h3>Watcher readiness</h3><p>Startup handshake, complete stop, tighter stable-write capture, lifecycle regression, and deployed stress audit.</p></div></div>
+          <div class="event"><div class="date">v0.0.8</div><div><h3>Product guide + docs release</h3><p>README explains the product contract, architecture guide explains the event model and trust boundary, and docs ship in the npm package.</p></div></div>
         </div>
       </article>
       <article class="panel wide">
@@ -141,13 +144,15 @@
         <div class="links">
           <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli">GitHub repo</a>
           <a class="link" href="https://www.npmjs.com/package/jvcode-cli">npm package</a>
-          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/releases/tag/v0.0.7">v0.0.7 release</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/releases/tag/v0.0.8">v0.0.8 release</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/blob/docs/project-guide/docs/guide.md">architecture guide</a>
           <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/1">PR #1 restart boundary</a>
           <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/2">PR #2 reliable capture</a>
           <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/3">PR #3 deep verify</a>
           <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/4">PR #4 event diff</a>
           <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/5">PR #5 watcher readiness</a>
-          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/actions/runs/32541748050">v0.0.7 release run</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/pull/6">PR #6 product docs</a>
+          <a class="link" href="https://github.com/Dhruv2mars/jvcode-cli/actions/runs/32542462710">v0.0.8 release run</a>
         </div>
       </article>
     </section>
