@@ -1,10 +1,14 @@
 import { readFile, readFile as readText, rm, writeFile } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { sep } from "node:path";
 import chokidar from "chokidar";
 import { EventStore } from "./store.js";
 import { absolutePath, ensureDirectory, isRegularFile, jvcodeDir, listRegularFiles, pidPath, relativePath } from "./paths.js";
+
+const WATCHER_READY_TIMEOUT_MS = 15_000;
+const WATCHER_POLL_MS = 50;
 
 export class CaptureQueue {
   private tail = Promise.resolve();
@@ -52,15 +56,44 @@ async function writeWatcherPid(root: string): Promise<void> {
   await writeFile(pidPath(root), `${process.pid}\n`, "utf8");
 }
 
-async function clearWatcherPid(root: string): Promise<void> {
+async function clearWatcherPid(root: string, expectedPid?: number): Promise<void> {
   try {
     const pid = await readWatcherPid(root);
-    if (pid === process.pid || pid === null) {
+    if (pid === process.pid || pid === null || (expectedPid !== undefined && pid === expectedPid)) {
       await rm(pidPath(root), { force: true });
     }
   } catch {
     // Cleanup must not mask the shutdown path.
   }
+}
+
+async function waitForWatcherReady(root: string, previousPid: number | null, childPid: number): Promise<number> {
+  const deadline = Date.now() + WATCHER_READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const pid = await readWatcherPid(root);
+    if (pid !== null && pid !== previousPid && isProcessRunning(pid)) {
+      return pid;
+    }
+    await delay(WATCHER_POLL_MS);
+  }
+
+  try {
+    process.kill(childPid, "SIGTERM");
+  } catch {
+    // The child may have already exited while it was starting.
+  }
+  throw new Error(`watcher did not become ready within ${WATCHER_READY_TIMEOUT_MS / 1000}s`);
+}
+
+async function waitForWatcherExit(root: string, pid: number): Promise<void> {
+  const deadline = Date.now() + WATCHER_READY_TIMEOUT_MS;
+  while (isProcessRunning(pid) && Date.now() < deadline) {
+    await delay(WATCHER_POLL_MS);
+  }
+  if (isProcessRunning(pid)) {
+    throw new Error(`watcher did not stop within ${WATCHER_READY_TIMEOUT_MS / 1000}s`);
+  }
+  await clearWatcherPid(root, pid);
 }
 
 export async function reconcileWorkspace(root: string, store: EventStore): Promise<void> {
@@ -113,7 +146,7 @@ export async function runWatcher(root: string): Promise<void> {
   const watcher = chokidar.watch(root, {
     ignored: (candidate) => isJvcodePath(root, candidate),
     ignoreInitial: true,
-    awaitWriteFinish: { stabilityThreshold: 120, pollInterval: 30 },
+    awaitWriteFinish: { stabilityThreshold: 50, pollInterval: 10 },
     persistent: true
   });
 
@@ -130,8 +163,6 @@ export async function runWatcher(root: string): Promise<void> {
   };
 
   try {
-    await writeWatcherPid(root);
-
     const enqueueCapture = (candidate: string, deleted: boolean): void => {
       void queue.enqueue(() => capturePath(root, store, candidate, deleted)).catch((error: unknown) => {
         process.stderr.write(`jvcode watcher: ${String(error)}\n`);
@@ -156,6 +187,7 @@ export async function runWatcher(root: string): Promise<void> {
       watcher.once("error", reject);
     });
     await queue.enqueue(() => reconcileWorkspace(root, store));
+    await writeWatcherPid(root);
     await new Promise<void>((resolve) => {
       const shutdown = (): void => {
         void close().finally(resolve);
@@ -188,15 +220,26 @@ export async function startDetachedWatcher(root: string): Promise<number> {
     env: { ...process.env, JV_CODE_WATCHER: "1" }
   });
   child.unref();
-  return child.pid ?? 0;
+  if (child.pid === undefined) {
+    throw new Error("watcher process did not start");
+  }
+  return waitForWatcherReady(root, existingPid, child.pid);
 }
 
 export async function stopWatcher(root: string): Promise<boolean> {
   const pid = await readWatcherPid(root);
   if (pid === null || !isProcessRunning(pid)) {
-    await clearWatcherPid(root);
+    await clearWatcherPid(root, pid ?? undefined);
     return false;
   }
-  process.kill(pid, "SIGTERM");
+  try {
+    process.kill(pid, "SIGTERM");
+  } catch (error) {
+    const code = error as NodeJS.ErrnoException;
+    if (code.code !== "ESRCH") {
+      throw error;
+    }
+  }
+  await waitForWatcherExit(root, pid);
   return true;
 }
