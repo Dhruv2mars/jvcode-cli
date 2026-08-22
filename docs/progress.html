@@ -80,7 +80,7 @@
     <section class="grid">
       <article class="panel">
         <h2>Now</h2>
-        <p>Core local engine works in published package. Draft PRs carry reliability, integrity, and diff work. Nothing merged automatically.</p>
+        <p>Core local engine works in published package. Draft PRs carry reliability, integrity, and diff work. Release audit is green. Nothing merged automatically.</p>
         <div class="meter" aria-label="74 percent of v0 local plan complete"><span></span></div>
         <div class="meter-note"><span>v0 local foundation</span><span>74%</span></div>
       </article>
@@ -93,6 +93,7 @@
           <div class="item"><span class="mark">✓</span><div><h3>Integrity checks</h3><p>Blob bytes, event transitions, sequence links, and current-file projection all verified.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Event diffs</h3><p><code>diff</code> compares any two immutable entries with text hunks or binary metadata.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Trusted release</h3><p>GitHub OIDC → npm provenance → GitHub tarball/checksum release.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Release audit</h3><p>Registry tarball SHA-256 matches the GitHub asset; checksum and published provenance both validate.</p></div></div>
         </div>
       </article>
 
@@ -103,6 +104,7 @@
           <div class="item"><span class="mark">✓</span><div><h3>Event lifecycle</h3><p>Create → modify → delete → history/show → restore → verify passed against registry package.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Tamper signal</h3><p>Direct current-entry size tamper made deployed <code>verify</code> fail with <code>current entry mismatch</code>.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Event diff</h3><p>Published v0.0.6 produced a text hunk and binary change report, then verified 4 events and 4 blobs.</p></div></div>
+          <div class="item"><span class="mark">✓</span><div><h3>Full lifecycle audit</h3><p>Clean registry workspace passed capture, restore, offline reconcile, doctor, path safety, and tamper checks.</p></div></div>
           <div class="item"><span class="mark">✓</span><div><h3>Build gate</h3><p>13 tests, TypeScript check, build, package dry-run, workflow validation, trusted publish all pass.</p></div></div>
         </div>
       </article>
@@ -129,7 +131,7 @@
           <div class="event"><div class="date">v0.0.3</div><div><h3>Release pipeline live</h3><p>Public repo, npm package, OIDC trusted publishing, GitHub release assets.</p></div></div>
           <div class="event"><div class="date">v0.0.4</div><div><h3>Capture reliability</h3><p>Queue ordering, path traversal rejection, source-mode watcher startup.</p></div></div>
           <div class="event"><div class="date">v0.0.5</div><div><h3>Deep verification</h3><p>Projection and transition checks. Registry tamper test passed.</p></div></div>
-          <div class="event"><div class="date">v0.0.6</div><div><h3>Event diffs</h3><p>Text hunks and binary metadata between immutable entries. Registry smoke passed.</p></div></div>
+          <div class="event"><div class="date">v0.0.6</div><div><h3>Event diffs + release audit</h3><p>Text hunks and binary metadata between immutable entries. Registry lifecycle and release parity checks passed.</p></div></div>
         </div>
       </article>
       <article class="panel wide">
